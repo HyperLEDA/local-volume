@@ -21,16 +21,16 @@ SELECT
 FROM layer0.records AS r
 JOIN layer0.tables AS t ON t.id = r.table_id
 LEFT JOIN layer2.objects AS o ON o.pgc = r.pgc
-LEFT JOIN layer2.velocity AS v_hel
+LEFT JOIN layer2.corrected_cz AS v_hel
     ON v_hel.pgc = r.pgc AND v_hel.apex = 'heliocentric'
-LEFT JOIN layer2.velocity AS v_lg
+LEFT JOIN layer2.corrected_cz AS v_lg
     ON v_lg.pgc = r.pgc AND v_lg.apex = 'local_group'
 LEFT JOIN (
     SELECT
         pgc,
         AVG(mag) AS mag,
         AVG(e_mag) AS e_mag
-    FROM layer2.photometry_total
+    FROM layer2.photometry
     WHERE band = 'B'
     GROUP BY pgc
 ) AS bt ON bt.pgc = r.pgc
@@ -39,7 +39,7 @@ LEFT JOIN (
         pgc,
         AVG(mag) AS mag,
         AVG(e_mag) AS e_mag
-    FROM layer2.photometry_total
+    FROM layer2.photometry
     WHERE band = 'K'
     GROUP BY pgc
 ) AS kt ON kt.pgc = r.pgc
