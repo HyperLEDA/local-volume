@@ -1,6 +1,6 @@
 # LV LEDA — Galaxies of the Nearby Universe
 
-LV LEDA is a scientific catalogue and interactive sky atlas for exploring galaxies in the Local Volume, developed within the HyperLEDA project.
+LV LEDA is a scientific catalogue and interactive sky atlas for exploring galaxies in the Local Volume, developed within the LEDA project.
 
 The platform brings together observational measurements, derived physical properties, galaxy groups, and information about their environments. It provides tools for inspecting individual galaxies, constructing catalogue selections, and examining nearby galactic systems.
 

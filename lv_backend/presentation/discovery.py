@@ -91,7 +91,7 @@ def static_page(path: str, *, definition: str = "physical") -> PageInfo | None:
         "about": (
             "About LV LEDA",
             "LV LEDA is a scientific galaxy catalogue and interactive sky atlas of the Local Volume, "
-            "developed within the HyperLEDA project.",
+            "developed within the LEDA project.",
         ),
         "documents": ("Scientific documents", "Documentation of the LV LEDA catalogue and scientific tools."),
         "publications": ("Publications", "Publications related to the LV LEDA scientific catalogue."),
