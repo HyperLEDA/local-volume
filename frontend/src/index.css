@@ -501,14 +501,14 @@ h1 {
   line-height: 1.3;
 }
 
-.object-hyperleda-link {
+.object-leda-link {
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--accent);
   text-decoration: none;
 }
 
-.object-hyperleda-link:hover {
+.object-leda-link:hover {
   text-decoration: underline;
 }
 
