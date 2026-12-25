@@ -109,3 +109,106 @@ export function formatDegrees(
   const magnitude = signed ? Math.abs(rounded) : rounded;
   return `${sign}${magnitude.toFixed(digits)}°`;
 }
+
+/** ASCII coordinate pairs for clipboard and external astronomy tools. */
+export function formatCoordinatePair(
+  longitude: number | null | undefined,
+  latitude: number | null | undefined,
+  digits = 6,
+): string | null {
+  if (
+    longitude === null ||
+    longitude === undefined ||
+    latitude === null ||
+    latitude === undefined ||
+    !Number.isFinite(longitude) ||
+    !Number.isFinite(latitude) ||
+    Math.abs(latitude) > 90
+  ) {
+    return null;
+  }
+
+  const normalized = ((longitude % 360) + 360) % 360;
+  const rounded = Number(normalized.toFixed(digits)) % 360;
+  const lon = rounded.toFixed(digits);
+  const lat = formatDegrees(latitude, digits, true)
+    .replace("\u2212", "-")
+    .replace("\u00b0", "");
+
+  return `${lon} ${lat}`;
+}
+
+export function formatIcrsSexagesimalPair(
+  ra: number | null | undefined,
+  dec: number | null | undefined,
+): string | null {
+  if (formatCoordinatePair(ra, dec) === null) return null;
+
+  const alpha = formatRaHms(ra)
+    .replace("h ", ":")
+    .replace("m ", ":")
+    .replace("s", "");
+
+  const delta = formatDecDms(dec)
+    .replace("\u2212", "-")
+    .replace("\u00b0 ", ":")
+    .replace("\u2032 ", ":")
+    .replace("\u2033", "");
+
+  return `${alpha} ${delta}`;
+}
+
+export function formatClipboardDegrees(
+  value: number | null | undefined,
+  digits = 6,
+  signed = false,
+): string | null {
+  if (value === null || value === undefined || !Number.isFinite(value))
+    return null;
+
+  return formatDegrees(value, digits, signed)
+    .replace("\u2212", "-")
+    .replace("\u00b0", "");
+}
+
+export function formatClipboardHms(
+  value: number | null | undefined,
+): string | null {
+  if (value === null || value === undefined || !Number.isFinite(value))
+    return null;
+
+  return formatRaHms(value)
+    .replace("h ", ":")
+    .replace("m ", ":")
+    .replace("s", "");
+}
+
+export function formatClipboardDms(
+  value: number | null | undefined,
+  longitude = false,
+): string | null {
+  if (value === null || value === undefined || !Number.isFinite(value))
+    return null;
+
+  if (!longitude) {
+    if (Math.abs(value) > 90) return null;
+
+    return formatDecDms(value)
+      .replace("\u2212", "-")
+      .replace("\u00b0 ", ":")
+      .replace("\u2032 ", ":")
+      .replace("\u2033", "");
+  }
+
+  const normalized = ((value % 360) + 360) % 360;
+  const total = Math.round(normalized * 36000) % 12960000;
+  const d = Math.floor(total / 36000);
+  const m = Math.floor((total % 36000) / 600);
+  const s = (total % 600) / 10;
+
+  return [
+    String(d).padStart(3, "0"),
+    String(m).padStart(2, "0"),
+    s.toFixed(1).padStart(4, "0"),
+  ].join(":");
+}

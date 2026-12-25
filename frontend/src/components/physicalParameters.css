@@ -391,3 +391,164 @@ body:has(.catalog--object) .app-workspace {
     overflow-x: auto;
   }
 }
+
+/* Coordinate clipboard controls. */
+.object-coordinates .coordinate-copy-control {
+  display: inline-flex;
+  position: relative;
+  vertical-align: middle;
+  margin-inline-start: 4px;
+}
+
+.object-coordinates .coordinate-copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.object-coordinates .coordinate-copy-button:hover:not(:disabled),
+.object-coordinates .coordinate-copy-button:focus-visible {
+  color: var(--accent);
+  border-color: var(--line);
+}
+
+.object-coordinates .coordinate-copy-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.object-coordinates .coordinate-copy-status {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  right: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: Canvas;
+  color: var(--ink);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.object-coordinates .coordinate-copy-status:empty {
+  padding: 0;
+  border: 0;
+}
+
+@container galaxy-details (max-width: 760px) {
+  .catalog--object .object-details > .object-coordinates .coordinate-systems {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalog--object .object-details > .object-coordinates .coordinate-system {
+    grid-column: 1;
+    padding: 10px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .catalog--object
+    .object-details
+    > .object-coordinates
+    .coordinate-system:first-child {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+    padding: 0;
+    border: 0;
+    overflow-x: auto;
+  }
+}
+
+/* Individual coordinate clipboard menus. */
+.object-coordinates .coordinate-copy-control {
+  margin-inline-start: 3px;
+  vertical-align: middle;
+}
+
+.object-coordinates .coordinate-copy-button {
+  width: 19px;
+  height: 19px;
+  opacity: 0.75;
+}
+
+.object-coordinates .coordinate-copy-button:hover,
+.object-coordinates .coordinate-copy-button[aria-expanded="true"] {
+  opacity: 1;
+  color: var(--accent);
+}
+
+.object-coordinates .coordinate-copy-button:disabled {
+  opacity: 0.3;
+}
+
+.coordinate-copy-menu {
+  position: fixed;
+  z-index: 10000;
+  box-sizing: border-box;
+  width: min(288px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: Canvas;
+  color: var(--ink);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 24%);
+  font-size: 12px;
+}
+
+.coordinate-copy-menu-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  padding: 4px 8px;
+  color: var(--muted);
+  font-size: 11px;
+  border-bottom: 1px solid var(--line);
+}
+
+.coordinate-copy-menu-heading [role="status"] {
+  color: var(--accent);
+}
+
+.coordinate-copy-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.coordinate-copy-option:hover,
+.coordinate-copy-option:focus-visible {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.coordinate-copy-option code {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
