@@ -15,14 +15,21 @@ function mockView() {
       actions.push(`add:${id}:${name}`);
       layer = { setOpacity: (v: number) => actions.push(`opacity:${v}`) };
     },
-    getOverlayImageLayer() { return layer; },
-    removeImageLayer(name) { actions.push(`remove:${name}`); layer = null; },
+    getOverlayImageLayer() {
+      return layer;
+    },
+    removeImageLayer(name) {
+      actions.push(`remove:${name}`);
+      layer = null;
+    },
   };
   return { view, actions };
 }
 
 function tick(): Promise<void> {
-  return new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
 }
 
 function uninitializedRelease(): never {
@@ -39,13 +46,17 @@ describe("galaxy comparison layer", () => {
   test("adds exactly one named image layer; opacity does not reload surveys", async () => {
     const { view, actions } = mockView();
     const errors: (string | null)[] = [];
-    const controller = createGalaxyOverlayController(view, (x) => errors.push(x));
+    const controller = createGalaxyOverlayController(view, (x) =>
+      errors.push(x),
+    );
     controller.request("P/GALEXGR6/AIS/color", 0.35);
     await tick();
     controller.request("P/GALEXGR6/AIS/color", 0.8);
     await tick();
     expect(actions.filter((x) => x.startsWith("add:"))).toHaveLength(1);
-    expect(actions).toContain(`add:P/GALEXGR6/AIS/color:${GALAXY_COMPARISON_LAYER}`);
+    expect(actions).toContain(
+      `add:P/GALEXGR6/AIS/color:${GALAXY_COMPARISON_LAYER}`,
+    );
     expect(actions).toContain("opacity:0.35");
     expect(actions).toContain("opacity:0.8");
     expect(errors.at(-1)).toBeNull();
@@ -62,7 +73,10 @@ describe("galaxy comparison layer", () => {
     const originalSet = view.setOverlayImageLayer;
     view.setOverlayImageLayer = (id, name) => {
       void originalSet(id, name);
-      if (!pending) pending = new Promise<void>((resolve) => { release = resolve; });
+      if (!pending)
+        pending = new Promise<void>((resolve) => {
+          release = resolve;
+        });
       return pending;
     };
     const controller = createGalaxyOverlayController(view, () => {});
@@ -72,7 +86,9 @@ describe("galaxy comparison layer", () => {
     expect(actions.filter((x) => x.startsWith("add:")).length).toBe(1);
     release();
     await tick();
-    expect(actions.filter((x) => x.startsWith("add:")).map((x) => x.split(":")[1])).toEqual(["galex", "allwise"]);
+    expect(
+      actions.filter((x) => x.startsWith("add:")).map((x) => x.split(":")[1]),
+    ).toEqual(["galex", "allwise"]);
     expect(actions.at(-1)).toBe("opacity:0.75");
     controller.dispose();
   });
@@ -83,7 +99,9 @@ describe("galaxy comparison layer", () => {
     const originalSet = view.setOverlayImageLayer;
     view.setOverlayImageLayer = (id, name) => {
       void originalSet(id, name);
-      return new Promise<void>((resolve) => { release = resolve; });
+      return new Promise<void>((resolve) => {
+        release = resolve;
+      });
     };
     const controller = createGalaxyOverlayController(view, () => {});
     controller.request("galex", 0.5);
@@ -95,14 +113,41 @@ describe("galaxy comparison layer", () => {
   });
 
   test("keeps existing map and marker APIs out of the comparison controller", () => {
-    const source = readFileSync(new URL("../src/lib/galaxySurveyOverlay.ts", import.meta.url), "utf8");
-    const page = readFileSync(new URL("../src/pages/ObjectPage.tsx", import.meta.url), "utf8");
+    const source = readFileSync(
+      new URL("../src/lib/galaxySurveyOverlay.ts", import.meta.url),
+      "utf8",
+    );
+    const page = readFileSync(
+      new URL("../src/pages/ObjectPage.tsx", import.meta.url),
+      "utf8",
+    );
     expect(source).not.toContain("setFoV(");
     expect(source).not.toContain("gotoRaDec(");
     expect(source).not.toContain("removeOverlays(");
     expect(page).toContain('type="range"');
     expect(page).toMatch(
-      /detailOverlaySurveyId=\{\s*comparisonEnabled\s*\?\s*comparisonSurvey\.hips\s*:\s*null\s*\}/,
+      /detailOverlaySurveyId=\{\s*comparisonOpacityPercent\s*>\s*0\s*\?\s*new URL\(comparisonSurvey\.hips, window\.location\.origin\)\s*\.href\s*:\s*null\s*\}/,
     );
+  });
+});
+
+describe("always-visible survey comparison", () => {
+  const page = readFileSync(
+    new URL("../src/pages/ObjectPage.tsx", import.meta.url),
+    "utf8",
+  );
+
+  test("starts with zero overlay opacity", () => {
+    expect(page).toContain("setComparisonOpacityPercent] = useState(0)");
+  });
+
+  test("does not require a separate comparison toggle", () => {
+    expect(page).not.toContain("comparisonEnabled");
+    expect(page).not.toContain("galaxy-comparison-toggle");
+    expect(page).toContain("galaxy-comparison-panel");
+  });
+
+  test("supports one-percent opacity increments", () => {
+    expect(page).toContain("step={1}");
   });
 });

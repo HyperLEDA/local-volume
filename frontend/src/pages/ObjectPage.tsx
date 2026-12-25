@@ -24,17 +24,67 @@ import {
 import { otherSkyObjects } from "../lib/skyContext.ts";
 import {
   GALAXY_SURVEYS,
+  QUICK_SURVEYS,
   galaxySurvey,
   type GalaxySurveyKey,
 } from "../lib/galaxySurveys.ts";
 import "../components/galaxySurveyControls.css";
+import { automaticSurvey } from "../lib/galaxySurveyCoverage.ts";
 
-const SURVEY_BUTTON_LABELS: Record<GalaxySurveyKey, string> = {
-  dss2: "DSS2",
-  galex: "GALEX",
-  "2mass": "2MASS",
-  allwise: "AllWISE",
-};
+function SurveyMenu({
+  value,
+  exclude,
+  autoMode,
+  onAuto,
+  onChange,
+}: {
+  value: GalaxySurveyKey;
+  exclude?: GalaxySurveyKey;
+  autoMode?: boolean;
+  onAuto?: () => void;
+  onChange: (key: GalaxySurveyKey) => void;
+}) {
+  const categories = [...new Set(GALAXY_SURVEYS.map((item) => item.category))];
+  return (
+    <select
+      aria-label={exclude ? "All overlay surveys" : "All sky surveys"}
+      title={galaxySurvey(value).label + " — " + galaxySurvey(value).bands}
+      value={
+        autoMode
+          ? "auto"
+          : QUICK_SURVEYS.some((item) => item.key === value)
+            ? "more"
+            : value
+      }
+      onChange={(event) => {
+        if (event.currentTarget.value === "auto") {
+          onAuto?.();
+          return;
+        }
+        const item = GALAXY_SURVEYS.find(
+          (s) => s.key === event.currentTarget.value,
+        );
+        if (item && item.key !== exclude) onChange(item.key);
+      }}
+    >
+      <option value="more" disabled>
+        More
+      </option>
+      {onAuto && <option value="auto">Auto</option>}
+      {categories.map((category) => (
+        <optgroup key={category} label={category}>
+          {GALAXY_SURVEYS.filter(
+            (item) => item.category === category && item.key !== exclude,
+          ).map((item) => (
+            <option key={item.key} value={item.key}>
+              {item.label}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
 
 export function ObjectPage() {
   const { pgc: pgcParam } = useParams<{ pgc: string }>();
@@ -44,19 +94,50 @@ export function ObjectPage() {
   const [error, setError] = useState<string | null>(null);
   const [skyCatalog, setSkyCatalog] = useState<CatalogObject[]>([]);
   const [skyCatalogError, setSkyCatalogError] = useState(false);
-  const [surveyKey, setSurveyKey] = useState<GalaxySurveyKey>("dss2");
+  const [manualSurvey, setManualSurvey] = useState<{
+    pgc: number;
+    key: GalaxySurveyKey;
+  } | null>(null);
+  const auto = automaticSurvey(data);
+  const surveyKey = manualSurvey?.pgc === pgc ? manualSurvey.key : auto.key;
+  function setSurveyKey(key: GalaxySurveyKey) {
+    setManualSurvey({ pgc, key });
+  }
+  const [workspaceHidden, setWorkspaceHidden] = useState(false);
   const [surveyError, setSurveyError] = useState<string | null>(null);
   const survey = galaxySurvey(surveyKey);
-  const [comparisonEnabled, setComparisonEnabled] = useState(false);
   const [comparisonSurveyKey, setComparisonSurveyKey] =
     useState<GalaxySurveyKey>("galex");
-  const [comparisonOpacityPercent, setComparisonOpacityPercent] = useState(50);
+  const [comparisonOpacityPercent, setComparisonOpacityPercent] = useState(0);
   const [comparisonError, setComparisonError] = useState<string | null>(null);
   const [angularScale, setAngularScale] = useState<GalaxyAngularScale | null>(
     null,
   );
-  useEffect(() => setAngularScale(null), [pgc]);
-  const comparisonSurvey = galaxySurvey(comparisonSurveyKey);
+  useEffect(() => {
+    setAngularScale(null);
+    setComparisonOpacityPercent(0);
+    setComparisonError(null);
+  }, [pgc]);
+  const effectiveComparisonKey =
+    comparisonSurveyKey === surveyKey
+      ? surveyKey === "galex"
+        ? "dss2"
+        : "galex"
+      : comparisonSurveyKey;
+  const comparisonSurvey = galaxySurvey(effectiveComparisonKey);
+  function chooseBase(key: GalaxySurveyKey) {
+    setSurveyError(null);
+    setComparisonError(null);
+    if (key === effectiveComparisonKey) setComparisonSurveyKey(surveyKey);
+    setSurveyKey(key);
+  }
+  function swapSurveys() {
+    setSurveyError(null);
+    setComparisonError(null);
+    setSurveyKey(effectiveComparisonKey);
+    setComparisonSurveyKey(surveyKey);
+    setComparisonOpacityPercent(100 - comparisonOpacityPercent);
+  }
 
   useEffect(() => {
     if (!Number.isFinite(pgc)) {
@@ -220,10 +301,15 @@ export function ObjectPage() {
                     focus={focus}
                     fov={initialFov?.degrees}
                     onDetailScaleChange={setAngularScale}
-                    detailSurveyId={survey.hips}
+                    detailSurveyId={
+                      new URL(survey.hips, window.location.origin).href
+                    }
                     onDetailSurveyError={setSurveyError}
                     detailOverlaySurveyId={
-                      comparisonEnabled ? comparisonSurvey.hips : null
+                      comparisonOpacityPercent > 0
+                        ? new URL(comparisonSurvey.hips, window.location.origin)
+                            .href
+                        : null
                     }
                     detailOverlayOpacity={comparisonOpacityPercent / 100}
                     onDetailOverlayError={setComparisonError}
@@ -258,117 +344,129 @@ export function ObjectPage() {
                       </span>
                     </div>
                   )}
-                </div>
-                <div className="galaxy-survey-controls">
-                  <span
-                    className="galaxy-survey-label"
-                    id="galaxy-survey-label"
+                  <button
+                    type="button"
+                    className="sky-workspace-toggle"
+                    aria-label={
+                      workspaceHidden
+                        ? "Show survey controls"
+                        : "Hide survey controls"
+                    }
+                    aria-expanded={!workspaceHidden}
+                    title={
+                      workspaceHidden
+                        ? "Show survey controls"
+                        : "Hide survey controls"
+                    }
+                    onClick={() => setWorkspaceHidden(!workspaceHidden)}
                   >
-                    Sky survey
-                  </span>
-                  <div
-                    className="galaxy-survey-choices"
-                    role="group"
-                    aria-labelledby="galaxy-survey-label"
-                  >
-                    {GALAXY_SURVEYS.map((item) => (
-                      <button
-                        key={item.key}
-                        type="button"
-                        aria-label={item.label}
-                        aria-pressed={surveyKey === item.key}
-                        onClick={() => {
-                          setSurveyError(null);
-                          setSurveyKey(item.key);
-                          // Keep the comparison meaningful when the base is changed.
-                          if (comparisonSurveyKey === item.key) {
-                            setComparisonSurveyKey(
-                              item.key === "dss2" ? "galex" : "dss2",
-                            );
-                          }
-                        }}
-                      >
-                        {SURVEY_BUTTON_LABELS[item.key]}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="galaxy-survey-meta">
-                    <span>{survey.bands}</span>
-                    <span>{survey.source}</span>
-                  </div>
-                  {surveyError ? <p role="alert">{surveyError}</p> : null}
-                  <div className="galaxy-comparison">
-                    <label className="galaxy-comparison-toggle">
-                      <input
-                        type="checkbox"
-                        checked={comparisonEnabled}
-                        onChange={(event) => {
-                          setComparisonError(null);
-                          setComparisonEnabled(event.currentTarget.checked);
-                        }}
-                      />
-                      Compare surveys
-                    </label>
-                    {comparisonEnabled ? (
-                      <div className="galaxy-comparison-panel">
-                        <span
-                          className="galaxy-comparison-heading"
-                          id="galaxy-comparison-heading"
-                        >
-                          Overlay survey
-                        </span>
+                    {workspaceHidden ? "Show controls" : "Hide"}
+                  </button>
+                  {!workspaceHidden && (
+                    <>
+                      <div className="sky-workspace-bar sky-workspace-top">
                         <div
                           className="galaxy-survey-choices"
                           role="group"
-                          aria-labelledby="galaxy-comparison-heading"
+                          aria-label="Base survey"
                         >
-                          {GALAXY_SURVEYS.filter(
-                            (item) => item.key !== surveyKey,
-                          ).map((item) => (
+                          {QUICK_SURVEYS.map((item) => (
                             <button
-                              type="button"
                               key={item.key}
-                              aria-label={`Overlay: ${item.label}`}
-                              aria-pressed={comparisonSurveyKey === item.key}
+                              type="button"
+                              aria-label={item.label}
+                              title={item.label}
+                              aria-pressed={surveyKey === item.key}
+                              onClick={() => chooseBase(item.key)}
+                            >
+                              {item.short}
+                            </button>
+                          ))}
+                          <SurveyMenu
+                            value={surveyKey}
+                            autoMode={manualSurvey?.pgc !== pgc}
+                            onAuto={() => {
+                              setSurveyError(null);
+                              setManualSurvey(null);
+                            }}
+                            onChange={chooseBase}
+                          />
+                        </div>
+                      </div>
+                      <div className="sky-workspace-bar sky-workspace-bottom galaxy-comparison-panel">
+                        <div
+                          className="galaxy-survey-choices"
+                          role="group"
+                          aria-label="Comparison survey"
+                        >
+                          {QUICK_SURVEYS.map((item) => (
+                            <button
+                              key={item.key}
+                              type="button"
+                              aria-label={`Compare ${item.label}`}
+                              title={item.label}
+                              disabled={item.key === surveyKey}
+                              aria-pressed={effectiveComparisonKey === item.key}
                               onClick={() => {
                                 setComparisonError(null);
                                 setComparisonSurveyKey(item.key);
                               }}
                             >
-                              {SURVEY_BUTTON_LABELS[item.key]}
+                              {item.short}
                             </button>
                           ))}
+                          <SurveyMenu
+                            value={effectiveComparisonKey}
+                            exclude={surveyKey}
+                            onChange={(key) => {
+                              setComparisonError(null);
+                              setComparisonSurveyKey(key);
+                            }}
+                          />
                         </div>
-                        <label htmlFor="galaxy-comparison-opacity">
-                          Overlay opacity
-                        </label>
-                        <input
-                          id="galaxy-comparison-opacity"
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={5}
-                          value={comparisonOpacityPercent}
-                          onChange={(event) =>
-                            setComparisonOpacityPercent(
-                              Number(event.currentTarget.value),
-                            )
-                          }
-                        />
-                        <output htmlFor="galaxy-comparison-opacity">
-                          {comparisonOpacityPercent}%
-                        </output>
-                        <div className="galaxy-survey-meta galaxy-comparison-meta">
-                          <span>{comparisonSurvey.bands}</span>
-                          <span>{comparisonSurvey.source}</span>
+                        <div className="sky-workspace-blend">
+                          <span title={survey.label}>
+                            {QUICK_SURVEYS.find(
+                              (item) => item.key === surveyKey,
+                            )?.short ?? survey.label}
+                          </span>
+                          <input
+                            id="galaxy-comparison-opacity"
+                            type="range"
+                            aria-label="Overlay opacity"
+                            min={0}
+                            max={100}
+                            step={1}
+                            value={comparisonOpacityPercent}
+                            onChange={(event) => {
+                              const opacity = Number(event.currentTarget.value);
+                              setComparisonOpacityPercent(opacity);
+                              if (opacity === 0) setComparisonError(null);
+                            }}
+                          />
+                          <span title={comparisonSurvey.label}>
+                            {QUICK_SURVEYS.find(
+                              (item) => item.key === effectiveComparisonKey,
+                            )?.short ?? comparisonSurvey.label}
+                          </span>
+                          <output htmlFor="galaxy-comparison-opacity">
+                            {comparisonOpacityPercent}%
+                          </output>
+                          <button
+                            type="button"
+                            title="Swap surveys"
+                            aria-label="Swap surveys"
+                            onClick={swapSurveys}
+                          >
+                            ⇄
+                          </button>
                         </div>
                       </div>
-                    ) : null}
-                    {comparisonError ? (
-                      <p role="alert">{comparisonError}</p>
-                    ) : null}
-                  </div>
+                    </>
+                  )}
                 </div>
+                {surveyError ? <p role="alert">{surveyError}</p> : null}
+                {comparisonError ? <p role="alert">{comparisonError}</p> : null}
                 {initialFov?.note ? (
                   <p className="catalog-status" role="status">
                     {initialFov.note}

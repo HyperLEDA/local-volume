@@ -55,7 +55,9 @@ describe("#64 smooth connected subgroup selection", () => {
       new URL("../src/pages/ObjectPage.tsx", import.meta.url),
       "utf8",
     );
-    const sky = page.indexOf('className="galaxy-survey-controls"');
+    const sky = page.indexOf(
+      'className="sky-workspace-bar sky-workspace-bottom galaxy-comparison-panel"',
+    );
     const membership = page.indexOf("<ObjectGroupLinks pgc={data.pgc} />");
     const external = page.indexOf(
       "<ExternalCatalogLinks pgc={data.pgc} />",

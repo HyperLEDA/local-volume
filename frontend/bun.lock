@@ -9,7 +9,7 @@
         "@fontsource-variable/source-serif-4": "^5.3.1",
         "@fontsource/source-code-pro": "^5.3.1",
         "@fontsource/stix-two-math": "^5.3.0",
-        "aladin-lite": "^3.9.2-beta",
+        "aladin-lite": "3.9.5",
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
         "react-markdown": "^10.1.0",
@@ -156,7 +156,7 @@
 
     "@webgpu/types": ["@webgpu/types@0.1.74", "", {}, "sha512-lgiI4hbuLcI9unnm2cL/tvCaQU45dp0xcLWJh5uB/9MBGvIA4F8XIk7nSiBeg+K4xWGYwgZKn80LmERI5CxoTA=="],
 
-    "aladin-lite": ["aladin-lite@3.9.2-beta", "", {}, "sha512-jhz96qFhGz5Yvyyp/yZtcpv4gOVoBbKJoTZz0mEVn+hgiDVOrfEL1yAaBaASngjmCaoyG//tSe4noPwD3cSywA=="],
+    "aladin-lite": ["aladin-lite@3.9.5", "", {}, "sha512-GjuZIe7y4lT1X9mPYE03UduSJLgEBBYSHaHEYeLv1aPMK+CXjJKzPlixIqmDJf0b74sicJmEe5O6YBwqpiuklg=="],
 
     "bail": ["bail@2.0.2", "", {}, "sha512-0xO6mYd7JB2YesxDKplafRpsiOzPt9V02ddPCLbY1xYGPOX24NTyN50qnUxgCPcSoYMhKpAuBTjQoRZCAkUDRw=="],
 
