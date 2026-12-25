@@ -21,6 +21,7 @@ from lv_backend.domain import groups as domain_groups
 from lv_backend.domain import objects
 from lv_backend.domain import spatial_photometry as domain_spatial_photometry
 from lv_backend.presentation import discovery, schemas
+from lv_backend.presentation.hips_proxy import router as hips_router
 
 _DIST_DIR = pathlib.Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
@@ -298,6 +299,7 @@ def get_group_preview_cache(request: fastapi.Request, definition: str = "physica
 
 
 app.include_router(api)
+app.include_router(hips_router)
 
 
 # ISSUE72_HTTP_FIRST: accurate HTML metadata, HTTP statuses and opted-in crawlability.

@@ -457,10 +457,6 @@ export function AladinMap({
           popupTitle(md),
           popupDescription(md, referenceObjectsRef.current),
         );
-        overlayControllerRef.current = createGalaxyOverlayController(
-          view as unknown as ComparisonAladinView,
-          (message) => overlayErrorRef.current?.(message),
-        );
       }
       return;
     }
@@ -843,6 +839,10 @@ export function AladinMap({
       );
       catalogRef.current = catalog;
       if (!isOverview) {
+        overlayControllerRef.current = createGalaxyOverlayController(
+          view as unknown as ComparisonAladinView,
+          (message) => overlayErrorRef.current?.(message),
+        );
         const surveyView = view as AladinView & {
           setImageSurvey: (id: string) => void | Promise<unknown>;
         };
