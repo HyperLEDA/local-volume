@@ -294,6 +294,14 @@ export function CatalogHeader() {
       </div>
       {!mobileHeader && (
         <div className="catalog-header-identity">
+          <Link
+            to="/"
+            className="lv-brand-home"
+            aria-label="LV LEDA home"
+            title="LV LEDA"
+          >
+            <span className="lv-brand-symbol" aria-hidden="true" />
+          </Link>
           <a
             className="catalog-logo catalog-logo--sao"
             style={expandedHeader ? { width: 62, height: 62 } : undefined}

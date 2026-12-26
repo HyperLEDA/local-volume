@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="frontend/public/branding/lv-leda-banner.png"
+       alt="LV LEDA - Galaxies of the Nearby Universe"
+       width="100%">
+</p>
+
 # LV LEDA — Galaxies of the Nearby Universe
 
 LV LEDA is a scientific catalogue and interactive sky atlas for exploring galaxies in the Local Volume, developed within the LEDA project.
